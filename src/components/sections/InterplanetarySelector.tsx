@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Rocket, Thermometer, CalendarDays, Orbit } from "lucide-react";
+import { ArrowUpRight, Rocket, Thermometer, CalendarDays, Orbit, CloudSun, Backpack } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { speakName } from "@/lib/sounds";
 import { providerFavicon, flightProviders, stayProviders, activityProviders } from "@/lib/partnerLinks";
@@ -151,7 +151,7 @@ const InterplanetarySelector = () => {
               {t(selected.descKey)}
             </p>
 
-            <div className="flex flex-wrap justify-center gap-2.5 mb-6">
+            <div className="flex flex-wrap justify-center gap-2.5 mb-5">
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border/60 text-xs text-muted-foreground">
                 <Thermometer size={12} className="text-gold" />
                 {selected.temp}
@@ -164,6 +164,21 @@ const InterplanetarySelector = () => {
                 <Orbit size={12} className="text-gold" />
                 {t("planets.distance")}
               </span>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3 max-w-xl mx-auto text-left mb-6">
+              <div className="rounded-2xl bg-card/60 border border-border/50 p-4">
+                <p className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-gold mb-2">
+                  <CloudSun size={13} /> {t("planets.weather")}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{t(`planets.${selected.id}.weather`)}</p>
+              </div>
+              <div className="rounded-2xl bg-card/60 border border-border/50 p-4">
+                <p className="flex items-center gap-1.5 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-gold mb-2">
+                  <Backpack size={13} /> {t("planets.gear")}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">{t(`planets.${selected.id}.gear`)}</p>
+              </div>
             </div>
 
             <p className="text-xs text-muted-foreground mb-6">

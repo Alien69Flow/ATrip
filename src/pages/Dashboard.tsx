@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useUser, type Booking } from "@/contexts/UserContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ const typeLabel: Record<Booking["type"], string> = {
 
 const Dashboard = () => {
   const { profile, updateProfile, bookings, favorites, trips } = useUser();
+  const { user } = useAuth();
   const [editProfile, setEditProfile] = useState(profile);
   const [savedFlash, setSavedFlash] = useState(false);
 
@@ -131,7 +133,10 @@ const Dashboard = () => {
           </div>
           <div>
             <h1 className="text-3xl font-editorial font-light text-foreground">Hola, {profile.name}</h1>
-            <p className="text-sm text-muted-foreground">{profile.email}</p>
+            <p className="text-sm text-muted-foreground">{user?.email ?? profile.email}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {bookings.length} reservas · {favorites.length} favoritos · {trips.length} viajes
+            </p>
           </div>
         </div>
 

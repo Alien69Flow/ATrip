@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { Hotel, Star, MapPin, SearchX, SlidersHorizontal, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -43,6 +44,30 @@ const Stays = () => {
   const [dailyBudget, setDailyBudget] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [reviewsStay, setReviewsStay] = useState<{ id: string; name: string } | null>(null);
+  const [reviewAvgs, setReviewAvgs] = useState<Record<string, number>>({});
+
+  // Public review averages per stay, used by the star filter and cards
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    (async () => {
+      const { data, error } = await supabase
+        .from("stay_reviews")
+        .select("stay_id, rating");
+      if (error || !data) return;
+      const sums: Record<string, { total: number; count: number }> = {};
+      for (const r of data as { stay_id: string; rating: number }[]) {
+        sums[r.stay_id] = {
+          total: (sums[r.stay_id]?.total ?? 0) + r.rating,
+          count: (sums[r.stay_id]?.count ?? 0) + 1,
+        };
+      }
+      const avgs: Record<string, number> = {};
+      for (const [stayId, { total, count }] of Object.entries(sums)) {
+        avgs[stayId] = total / count;
+      }
+      setReviewAvgs(avgs);
+    })();
+  }, [reviewsStay]);
 
   const baseStays = destination
     ? mockStays.filter((s) => s.location.toLowerCase().includes(destination))
@@ -69,7 +94,10 @@ const Stays = () => {
       filtered = filtered.filter(s => s.price >= filters.priceRange[0] && s.price <= filters.priceRange[1]);
     }
     if (filters.minRating > 0) {
-      filtered = filtered.filter(s => s.rating >= filters.minRating);
+      filtered = filtered.filter((s) => {
+        const avg = reviewAvgs[`stay-${s.id}`];
+        return (avg ?? s.rating) >= filters.minRating;
+      });
     }
     setFilteredStays(filtered);
   };
@@ -111,7 +139,7 @@ const Stays = () => {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-1">
             <Star size={14} className="text-gold fill-gold" />
-            <span className="text-sm font-medium text-foreground">{s.rating}</span>
+            <span className="text-sm font-medium text-foreground">{(reviewAvgs[`stay-${s.id}`] ?? s.rating).toFixed(1)}</span>
           </div>
           <span className="text-primary font-display font-bold">{s.price}€<span className="text-xs text-muted-foreground font-normal">/noche</span></span>
         </div>
