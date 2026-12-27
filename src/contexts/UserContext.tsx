@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { useAuth } from "@/contexts/AuthContext";
 
 export type Booking = {
   id: string;
@@ -129,7 +130,27 @@ const tripToDb = (updates: Partial<Trip>) => {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+type DbUserFavorite = {
+  id: string;
+  item_id: string;
+  title: string;
+  type: string;
+  price: number;
+  image: string | null;
+  rating: number | null;
+};
+
+const userFavToFavorite = (f: DbUserFavorite): Favorite => ({
+  id: f.item_id,
+  title: f.title,
+  type: f.type,
+  price: Number(f.price),
+  image: f.image ?? undefined,
+  rating: f.rating ?? undefined,
+});
+
 export const UserProvider = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -145,6 +166,27 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     localStorage.setItem("alientrip_profile", JSON.stringify(profile));
   }, [profile]);
+
+  // Signed-in users: favorites live in their own account (synced across devices).
+  // Guests keep the shared single-tenant behavior.
+  useEffect(() => {
+    if (!user) {
+      if (isSupabaseConfigured) setFavorites([]);
+      return;
+    }
+    if (!isSupabaseConfigured || !supabase) return;
+    (async () => {
+      const { data, error } = await supabase
+        .from("user_favorites")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error || !data) {
+        console.error(error);
+        return;
+      }
+      setFavorites((data as DbUserFavorite[]).map(userFavToFavorite));
+    })();
+  }, [user?.id]);
 
   const loadData = async () => {
     if (!isSupabaseConfigured || !supabase) return;
@@ -211,23 +253,40 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
       toast.success("Eliminado de favoritos");
       if (!isSupabaseConfigured || !supabase) return;
       (async () => {
-        const { error } = await supabase.from("favorites").delete().eq("id", item.id);
-        if (error) console.error(error);
+        if (user) {
+          const { error } = await supabase.from("user_favorites").delete().eq("item_id", item.id).eq("user_id", user.id);
+          if (error) console.error(error);
+        } else {
+          const { error } = await supabase.from("favorites").delete().eq("id", item.id);
+          if (error) console.error(error);
+        }
       })();
     } else {
       setFavorites((prev) => [...prev, item]);
       toast.success("Añadido a favoritos");
       if (!isSupabaseConfigured || !supabase) return;
       (async () => {
-        const { error } = await supabase.from("favorites").upsert({
-          id: item.id,
-          title: item.title,
-          type: item.type,
-          price: item.price,
-          image: item.image ?? null,
-          rating: item.rating ?? null,
-        });
-        if (error) console.error(error);
+        if (user) {
+          const { error } = await supabase.from("user_favorites").upsert({
+            item_id: item.id,
+            title: item.title,
+            type: item.type,
+            price: item.price,
+            image: item.image ?? null,
+            rating: item.rating ?? null,
+          });
+          if (error) console.error(error);
+        } else {
+          const { error } = await supabase.from("favorites").upsert({
+            id: item.id,
+            title: item.title,
+            type: item.type,
+            price: item.price,
+            image: item.image ?? null,
+            rating: item.rating ?? null,
+          });
+          if (error) console.error(error);
+        }
       })();
     }
   };

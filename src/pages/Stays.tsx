@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Hotel, Star, MapPin, SearchX } from "lucide-react";
+import { Hotel, Star, MapPin, SearchX, SlidersHorizontal, MessageSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { motion } from "framer-motion";
 import { FilterSidebar } from "@/components/filters/FilterSidebar";
 import { FilterBar, ViewMode } from "@/components/filters/FilterBar";
 import { MapView } from "@/components/filters/MapView";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import StayReviews from "@/components/stays/StayReviews";
 import ProviderGrid from "@/components/search/ProviderGrid";
 import PageHeader from "@/components/layout/PageHeader";
 import { stayProviders } from "@/lib/partnerLinks";
@@ -39,6 +41,8 @@ const Stays = () => {
   const [bookingItem, setBookingItem] = useState<any>(null);
   const [sort, setSort] = useState("recommended");
   const [dailyBudget, setDailyBudget] = useState<number | null>(null);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [reviewsStay, setReviewsStay] = useState<{ id: string; name: string } | null>(null);
 
   const baseStays = destination
     ? mockStays.filter((s) => s.location.toLowerCase().includes(destination))
@@ -86,7 +90,7 @@ const Stays = () => {
       transition={{ delay: i * 0.08 }}
       className="glass rounded-2xl overflow-hidden group hover:neon-border transition-all"
     >
-      <div className="relative h-48 overflow-hidden">
+      <div className="relative h-40 sm:h-48 overflow-hidden">
         <img
           src={s.image}
           alt={s.name}
@@ -99,7 +103,7 @@ const Stays = () => {
           <FavoriteButton item={{ id: `stay-${s.id}`, title: s.name, type: "stay", price: s.price, rating: s.rating, image: s.image }} />
         </div>
       </div>
-      <div className="p-5">
+      <div className="p-4 sm:p-5">
         <h3 className="font-display font-semibold text-foreground mb-1">{s.name}</h3>
         <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
           <MapPin size={13} /> {s.location}
@@ -111,19 +115,30 @@ const Stays = () => {
           </div>
           <span className="text-primary font-display font-bold">{s.price}€<span className="text-xs text-muted-foreground font-normal">/noche</span></span>
         </div>
-        <Button 
-          className="w-full neon-glow" 
-          size="sm"
-          onClick={() => setBookingItem({
-            id: s.id.toString(),
-            title: s.name,
-            type: "stay" as const,
-            price: s.price,
-            image: s.image
-          })}
-        >
-          Reservar
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            className="flex-1 neon-glow"
+            size="sm"
+            onClick={() => setBookingItem({
+              id: s.id.toString(),
+              title: s.name,
+              type: "stay" as const,
+              price: s.price,
+              image: s.image
+            })}
+          >
+            Reservar
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Valoraciones de ${s.name}`}
+            className="px-3 shrink-0"
+            onClick={() => setReviewsStay({ id: `stay-${s.id}`, name: s.name })}
+          >
+            <MessageSquare size={15} />
+          </Button>
+        </div>
       </div>
     </motion.div>
   );
@@ -147,9 +162,16 @@ const Stays = () => {
 
         <ProviderGrid providers={stayProviders} />
 
-        <div className="flex items-center gap-2 mt-12 mb-5">
+        <div className="flex items-center justify-between gap-3 mb-5">
           <h2 className="font-editorial text-2xl text-foreground">Inspiración</h2>
-          <span className="font-mono-tech text-[10px] px-2 py-0.5 rounded-full bg-secondary/60 text-muted-foreground">demo</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="md:hidden rounded-full shrink-0"
+            onClick={() => setMobileFiltersOpen(true)}
+          >
+            <SlidersHorizontal size={14} className="mr-1.5" /> Filtros
+          </Button>
         </div>
 
         <FilterBar 
@@ -163,11 +185,32 @@ const Stays = () => {
 
         <div className="flex gap-8">
           {viewMode !== "map" && (
-            <FilterSidebar 
-              categories={filterCategories}
-              maxPrice={200}
-              onFilterChange={handleFilterChange}
-            />
+            <>
+              <div className="hidden md:block w-64 shrink-0">
+                <FilterSidebar
+                  categories={filterCategories}
+                  maxPrice={200}
+                  onFilterChange={handleFilterChange}
+                />
+              </div>
+              {mobileFiltersOpen && (
+                <div className="fixed inset-0 z-50 md:hidden">
+                  <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={() => setMobileFiltersOpen(false)} />
+                  <div className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-background border-t border-border p-4 pb-8">
+                    <div className="flex justify-end mb-2">
+                      <button onClick={() => setMobileFiltersOpen(false)} aria-label="Cerrar filtros" className="p-2 text-muted-foreground hover:text-foreground">
+                        <X size={20} />
+                      </button>
+                    </div>
+                    <FilterSidebar
+                      categories={filterCategories}
+                      maxPrice={200}
+                      onFilterChange={(f) => { handleFilterChange(f); setMobileFiltersOpen(false); }}
+                    />
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           <div className="flex-1 min-h-[600px]">
@@ -224,6 +267,17 @@ const Stays = () => {
             onClose={() => setBookingItem(null)}
             item={bookingItem}
           />
+        )}
+
+        {reviewsStay && (
+          <Dialog open={!!reviewsStay} onOpenChange={(v) => !v && setReviewsStay(null)}>
+            <DialogContent className="sm:max-w-[560px] max-h-[85vh] overflow-y-auto glass border-none">
+              <DialogHeader>
+                <DialogTitle>{reviewsStay.name}</DialogTitle>
+              </DialogHeader>
+              <StayReviews stayId={reviewsStay.id} stayName={reviewsStay.name} />
+            </DialogContent>
+          </Dialog>
         )}
       </div>
     </div>

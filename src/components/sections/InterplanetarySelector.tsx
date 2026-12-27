@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUpRight, Rocket } from "lucide-react";
+import { ArrowUpRight, Rocket, Thermometer, CalendarDays, Orbit } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { speakName } from "@/lib/sounds";
 import { providerFavicon, flightProviders, stayProviders, activityProviders } from "@/lib/partnerLinks";
@@ -12,6 +12,8 @@ type PlanetDestination = {
   earthName: string;
   descKey: string;
   price: string;
+  temp: string;
+  months: string;
 };
 
 const PLANETS: PlanetDestination[] = [
@@ -22,6 +24,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Wadi Rum, Jordania",
     descKey: "planets.mars.desc",
     price: "349€",
+    temp: "-63°C",
+    months: "Mar · May",
   },
   {
     id: "titan",
@@ -30,6 +34,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Salar de Uyuni, Bolivia",
     descKey: "planets.titan.desc",
     price: "899€",
+    temp: "-179°C",
+    months: "Apr · Jun",
   },
   {
     id: "europa",
@@ -38,6 +44,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Islandia",
     descKey: "planets.europa.desc",
     price: "549€",
+    temp: "-160°C",
+    months: "Nov · Feb",
   },
   {
     id: "kepler",
@@ -46,6 +54,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Palawan, Filipinas",
     descKey: "planets.kepler.desc",
     price: "749€",
+    temp: "+21°C",
+    months: "All year",
   },
   {
     id: "luna",
@@ -54,6 +64,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Atacama, Chile",
     descKey: "planets.luna.desc",
     price: "449€",
+    temp: "-53°C",
+    months: "Jun · Aug",
   },
   {
     id: "neptuno",
@@ -62,6 +74,8 @@ const PLANETS: PlanetDestination[] = [
     earthName: "Fiordos de Noruega",
     descKey: "planets.neptuno.desc",
     price: "649€",
+    temp: "-201°C",
+    months: "Sep · Nov",
   },
 ];
 
@@ -126,7 +140,7 @@ const InterplanetarySelector = () => {
             transition={{ duration: 0.25 }}
             className="lux-card glass rounded-3xl border border-gold/25 p-8 sm:p-10 max-w-3xl mx-auto text-center"
           >
-            <span className="text-6xl block mb-4">{selected.emoji}</span>
+            <span className="text-6xl block mb-4 animate-float">{selected.emoji}</span>
             <h3 className="font-hero text-3xl sm:text-4xl font-bold text-foreground mb-1">
               {t(selected.nameKey)}
             </h3>
@@ -136,6 +150,22 @@ const InterplanetarySelector = () => {
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-xl mx-auto mb-6">
               {t(selected.descKey)}
             </p>
+
+            <div className="flex flex-wrap justify-center gap-2.5 mb-6">
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border/60 text-xs text-muted-foreground">
+                <Thermometer size={12} className="text-gold" />
+                {selected.temp}
+              </span>
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border/60 text-xs text-muted-foreground">
+                <CalendarDays size={12} className="text-gold" />
+                {selected.months}
+              </span>
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border/60 text-xs text-muted-foreground">
+                <Orbit size={12} className="text-gold" />
+                {t("planets.distance")}
+              </span>
+            </div>
+
             <p className="text-xs text-muted-foreground mb-6">
               {t("planets.from")} <span className="text-primary font-semibold text-base">{selected.price}</span>
             </p>

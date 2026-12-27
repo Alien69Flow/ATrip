@@ -1,0 +1,3 @@
+[functions.booking-email]
+verify_jwt = false
+entrypoint = "./functions/booking-email/index.ts"

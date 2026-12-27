@@ -1,4 +1,4 @@
-import { Search, GitCompare, Bot, TicketCheck } from "lucide-react";
+import { Search, GitCompare, Bot, TicketCheck, Layers, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useScrollReveal } from "@/hooks/use-scroll-reveal";
 
@@ -14,10 +14,10 @@ const HowItWorks = () => {
     { icon: TicketCheck, num: "04", title: t("how.step4"), desc: t("how.step4.desc") },
   ];
   const stats = [
-    { value: "60+", label: t("how.stats.providers") },
-    { value: "12", label: t("how.stats.services") },
-    { value: "0 €", label: t("how.stats.fees") },
-    { value: "24/7", label: t("how.stats.assistant") },
+    { value: "100+", label: t("how.stats.providers"), icon: GitCompare },
+    { value: "12", label: t("how.stats.services"), icon: Layers },
+    { value: "0 €", label: t("how.stats.fees"), icon: ShieldCheck },
+    { value: "24/7", label: t("how.stats.assistant"), icon: Bot },
   ];
 
   return (
@@ -47,7 +47,8 @@ const HowItWorks = () => {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden bg-border/50 border border-border/50">
           {stats.map((s) => (
-            <div key={s.label} className="bg-card px-6 py-10 text-center">
+            <div key={s.label} className="bg-card px-6 py-10 text-center group">
+              <s.icon size={18} className="mx-auto mb-3 text-gold/70 group-hover:text-gold group-hover:scale-110 transition-all" />
               <p className="font-editorial text-4xl sm:text-5xl font-light gold-text">{s.value}</p>
               <p className="font-mono-tech text-[10px] tracking-[0.2em] uppercase text-muted-foreground mt-2">{s.label}</p>
             </div>

@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { useUser } from "@/contexts/UserContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { Users, CalendarIcon, Loader2 } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { es } from "date-fns/locale";
@@ -21,6 +23,7 @@ interface BookingModalProps {
 
 export const BookingModal = ({ isOpen, onClose, item }: BookingModalProps) => {
   const { addBooking } = useUser();
+  const { user } = useAuth();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [guests, setGuests] = useState(1);
@@ -46,6 +49,34 @@ export const BookingModal = ({ isOpen, onClose, item }: BookingModalProps) => {
       setIsProcessing(false);
       setStep(3); // Success step
     }, 1500);
+  };
+
+  const sendConfirmationEmail = () => {
+    if (!user?.email || !isSupabaseConfigured || !supabase) return;
+    (async () => {
+      try {
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/booking-email`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              email: user.email,
+              title: item.title,
+              type: item.type,
+              date: date ? format(date, "dd MMM yyyy", { locale: es }) : "Fecha pendiente",
+              price: total,
+            }),
+          }
+        );
+        if (!response.ok) console.error("booking-email failed", response.status);
+      } catch (err) {
+        console.error(err);
+      }
+    })();
   };
 
   return (
@@ -142,7 +173,7 @@ export const BookingModal = ({ isOpen, onClose, item }: BookingModalProps) => {
               <Button variant="outline" className="w-full" onClick={() => setStep(1)} disabled={isProcessing}>
                 Atrás
               </Button>
-              <Button className="w-full neon-glow" onClick={handleConfirm} disabled={isProcessing}>
+              <Button className="w-full neon-glow" onClick={() => { handleConfirm(); sendConfirmationEmail(); }} disabled={isProcessing}>
                 {isProcessing ? <Loader2 className="animate-spin" /> : "Confirmar y Pagar"}
               </Button>
             </div>
@@ -161,7 +192,9 @@ export const BookingModal = ({ isOpen, onClose, item }: BookingModalProps) => {
               Tu reserva para {item.title} ha sido confirmada con éxito.
             </p>
             <p className="text-sm text-primary/80 mt-2 p-3 bg-primary/10 rounded-lg">
-              Nota: La confirmación por email estará disponible al activar Lovable Cloud.
+              {user
+                ? `Te hemos enviado el resumen de tu reserva a ${user.email}.`
+                : "Inicia sesión antes de reservar y te enviaremos el resumen por correo."}
             </p>
             <Button className="mt-6 w-full" onClick={() => {
               onClose();

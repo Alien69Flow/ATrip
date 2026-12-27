@@ -10,6 +10,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useI18n, LANGS } from "@/lib/i18n";
 import { useTheme } from "@/contexts/ThemeContext";
 import { playSound, isSoundMuted, setSoundMuted, getVolumes, setAmbientVolume, setInteractionVolume, speakName } from "@/lib/sounds";
+import { useAuth } from "@/contexts/AuthContext";
+import AuthModal from "@/components/auth/AuthModal";
 
 const Navbar = () => {
   const location = useLocation();
@@ -23,6 +25,9 @@ const Navbar = () => {
   const [volOpen, setVolOpen] = useState(false);
   const [ambient, setAmbient] = useState(getVolumes().ambient);
   const [interaction, setInteraction] = useState(getVolumes().interaction);
+
+  const { user } = useAuth();
+  const [authOpen, setAuthOpen] = useState(false);
 
   const changeAmbient = (v: number) => { setAmbient(v); setAmbientVolume(v); };
   const changeInteraction = (v: number) => { setInteraction(v); setInteractionVolume(v); };
@@ -285,11 +290,20 @@ const Navbar = () => {
             <Link to="/dashboard" aria-label="Panel de usuario" className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary/50 rounded-full transition-colors">
               <User size={19} />
             </Link>
-            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground text-[12px] h-8 rounded-full px-3.5">
-              {t("nav.signin")}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => { playSound("click"); setAuthOpen(true); }}
+              className="text-muted-foreground hover:text-foreground text-[12px] h-8 rounded-full px-3.5"
+            >
+              {user ? user.email.split("@")[0] : t("nav.signin")}
             </Button>
-            <Button size="sm" className="neon-glow h-8 text-[12px] rounded-full px-4">
-              {t("nav.signup")}
+            <Button
+              size="sm"
+              className="neon-glow h-8 text-[12px] rounded-full px-4"
+              onClick={() => { playSound("click"); setAuthOpen(true); }}
+            >
+              {user ? t("nav.favorites") : t("nav.signup")}
             </Button>
           </div>
 
@@ -349,13 +363,18 @@ const Navbar = () => {
                 <Link to="/dashboard" onClick={() => { playSound("click"); setMobileOpen(false); }} className="flex items-center justify-center gap-2 w-full py-2 text-sm text-foreground hover:bg-secondary/50 rounded-xl mb-2">
                   <User size={18} /> {t("nav.profile")}
                 </Link>
-                <Button variant="ghost" className="w-full justify-center text-sm rounded-xl">{t("nav.signin")}</Button>
-                <Button className="w-full justify-center neon-glow text-sm rounded-xl">{t("nav.signup")}</Button>
+                <Button variant="ghost" className="w-full justify-center text-sm rounded-xl" onClick={() => { setMobileOpen(false); setAuthOpen(true); }}>
+                  {user ? user.email.split("@")[0] : t("nav.signin")}
+                </Button>
+                <Button className="w-full justify-center neon-glow text-sm rounded-xl" onClick={() => { setMobileOpen(false); setAuthOpen(true); }}>
+                  {user ? t("nav.favorites") : t("nav.signup")}
+                </Button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      <AuthModal open={authOpen} onOpenChange={setAuthOpen} />
     </nav>
   );
 };
